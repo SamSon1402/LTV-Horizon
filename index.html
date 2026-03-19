@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LTV-Horizon — Consumer Lifetime Value Prediction | Nestlé Zone Europe</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #d4a017;
+            --gold-glow: rgba(212,160,23,0.3);
+            --teal: #0d9488;
+            --blue: #2563eb;
+            --rose: #e11d48;
+            --violet: #7c3aed;
+            --lime: #65a30d;
+            --bg: #060a10;
+            --bg-card: #0b1220;
+            --bg-el: #111b2e;
+            --bg-hov: #182640;
+            --t1: #f1f5f9;
+            --t2: #8598b2;
+            --t3: #4b6180;
+            --brd: #1a2d48;
+            --grad: linear-gradient(135deg, #d4a017 0%, #2563eb 50%, #0d9488 100%);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family:'Plus Jakarta Sans',sans-serif; background:var(--bg);
+            color:var(--t1); min-height:100vh;
+            background-image:
+                radial-gradient(ellipse at 15% 85%, rgba(212,160,23,0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 85% 15%, rgba(13,148,136,0.04) 0%, transparent 50%);
+        }
+        .header {
+            background:rgba(11,18,32,0.88); border-bottom:1px solid var(--brd);
+            padding:0.65rem 2rem; position:sticky; top:0; z-index:100;
+            backdrop-filter:blur(24px);
+        }
+        .hdr-c { max-width:1800px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; }
+        .logo { display:flex; align-items:center; gap:0.7rem; }
+        .logo-i {
+            width:42px; height:42px; background:var(--grad); border-radius:10px;
+            display:flex; align-items:center; justify-content:center; font-size:1.2rem;
+            position:relative;
+        }
+        .logo-i::after { content:''; position:absolute; inset:-2px; background:var(--grad); border-radius:12px; z-index:-1; opacity:0.4; filter:blur(10px); }
+        .logo-t { font-size:1.35rem; font-weight:800; background:var(--grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .logo-s { font-size:0.55rem; color:var(--t2); text-transform:uppercase; letter-spacing:3px; }
+        .badges { display:flex; gap:0.35rem; flex-wrap:wrap; }
+        .badge { background:var(--bg-card); border:1px solid var(--brd); padding:0.28rem 0.6rem; border-radius:5px; font-size:0.6rem; color:var(--t2); font-family:'JetBrains Mono',monospace; }
+        .badge.live { background:rgba(212,160,23,0.12); border-color:var(--gold); color:var(--gold); }
+        .badge.live::before { content:''; display:inline-block; width:5px; height:5px; background:var(--gold); border-radius:50%; margin-right:4px; animation:p 1.5s infinite; }
+        @keyframes p { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+        .main { max-width:1800px; margin:0 auto; padding:1.2rem 2rem; }
+        .hero { text-align:center; margin-bottom:1.2rem; }
+        .hero h1 { font-size:2.1rem; font-weight:800; margin-bottom:0.25rem; background:var(--grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .hero p { color:var(--t2); font-size:0.92rem; }
+
+        .grid-top { display:grid; grid-template-columns:repeat(5,1fr); gap:0.75rem; margin-bottom:1.15rem; }
+        .kpi-card {
+            background:var(--bg-card); border:1px solid var(--brd); border-radius:12px;
+            padding:1rem; text-align:center; position:relative; overflow:hidden;
+        }
+        .kpi-card::before {
+            content:''; position:absolute; top:0; left:0; right:0; height:3px;
+            background:var(--grad);
+        }
+        .kpi-val { font-size:1.5rem; font-weight:800; font-family:'JetBrains Mono',monospace; }
+        .kpi-lbl { font-size:0.6rem; color:var(--t3); text-transform:uppercase; letter-spacing:1px; margin-top:0.2rem; }
+        .kpi-delta { font-size:0.65rem; margin-top:0.25rem; font-family:'JetBrains Mono',monospace; }
+        .kpi-delta.up { color:var(--teal); }
+        .kpi-delta.down { color:var(--rose); }
+
+        .workspace { display:grid; grid-template-columns:1fr 380px; gap:1.15rem; }
+        @media(max-width:1300px){ .workspace{grid-template-columns:1fr;} .grid-top{grid-template-columns:repeat(3,1fr);} }
+
+        .card { background:var(--bg-card); border:1px solid var(--brd); border-radius:14px; overflow:hidden; }
+        .card-h { padding:0.85rem 1.15rem; border-bottom:1px solid var(--brd); display:flex; align-items:center; justify-content:space-between; background:linear-gradient(180deg,rgba(17,27,46,0.6) 0%,transparent 100%); }
+        .card-t { font-size:0.82rem; font-weight:700; display:flex; align-items:center; gap:0.45rem; }
+        .card-b { padding:1.15rem; }
+
+        /* LTV Chart */
+        .ltv-chart-wrap {
+            background:var(--bg); border-radius:10px; border:1px solid var(--brd);
+            height:340px; position:relative; margin-bottom:1rem; overflow:hidden;
+        }
+        #ltvCanvas { width:100%; height:100%; }
+
+        .controls { display:flex; gap:0.45rem; margin-bottom:1rem; }
+        .ctrl-btn {
+            flex:1; padding:0.65rem; background:var(--bg-el); border:1px solid var(--brd);
+            border-radius:9px; color:var(--t1); font-family:'Plus Jakarta Sans',sans-serif;
+            font-size:0.75rem; font-weight:600; cursor:pointer; transition:all 0.3s;
+            display:flex; align-items:center; justify-content:center; gap:0.4rem;
+        }
+        .ctrl-btn:hover { border-color:var(--gold); background:rgba(212,160,23,0.06); }
+        .ctrl-btn.active { border-color:var(--gold); background:rgba(212,160,23,0.12); color:var(--gold); }
+
+        /* Cohort table */
+        .cohort-table {
+            width:100%; border-collapse:collapse; font-size:0.72rem;
+        }
+        .cohort-table th {
+            text-align:left; padding:0.5rem 0.6rem; color:var(--t3);
+            text-transform:uppercase; letter-spacing:0.5px; font-size:0.6rem;
+            border-bottom:1px solid var(--brd); font-weight:600;
+        }
+        .cohort-table td {
+            padding:0.5rem 0.6rem; border-bottom:1px solid rgba(26,45,72,0.4);
+            font-family:'JetBrains Mono',monospace; font-size:0.7rem;
+        }
+        .cohort-table tr:hover td { background:var(--bg-el); }
+        .ltv-pill {
+            display:inline-block; padding:0.15rem 0.45rem; border-radius:4px;
+            font-weight:600; font-size:0.65rem;
+        }
+        .ltv-high { background:rgba(13,148,136,0.15); color:var(--teal); }
+        .ltv-mid { background:rgba(37,99,235,0.15); color:var(--blue); }
+        .ltv-low { background:rgba(225,29,72,0.15); color:var(--rose); }
+
+        /* Sidebar */
+        .sidebar { display:flex; flex-direction:column; gap:1rem; }
+
+        /* Survival curve mini */
+        .survival-wrap { height:140px; background:var(--bg); border-radius:8px; border:1px solid var(--brd); position:relative; overflow:hidden; }
+        #survivalCanvas { width:100%; height:100%; }
+
+        /* Hazard chart */
+        .hazard-bars { display:flex; flex-direction:column; gap:0.3rem; }
+        .hz-row { display:flex; align-items:center; gap:0.45rem; }
+        .hz-label { font-size:0.68rem; color:var(--t2); width:90px; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .hz-track { flex:1; height:16px; background:var(--bg); border-radius:3px; overflow:hidden; }
+        .hz-fill { height:100%; border-radius:3px; transition:width 0.8s ease; }
+        .hz-val { font-size:0.62rem; font-family:'JetBrains Mono',monospace; color:var(--t3); width:36px; }
+
+        .m-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:0.45rem; }
+        .m-box { background:var(--bg); border-radius:7px; padding:0.6rem; text-align:center; }
+        .m-val { font-size:1.05rem; font-weight:700; font-family:'JetBrains Mono',monospace; color:var(--gold); }
+        .m-lbl { font-size:0.55rem; color:var(--t3); text-transform:uppercase; letter-spacing:0.5px; }
+
+        /* Consumer stream */
+        .stream { max-height:220px; overflow-y:auto; }
+        .stream-item {
+            display:flex; gap:0.55rem; padding:0.55rem;
+            background:var(--bg-el); border-radius:8px;
+            margin-bottom:0.35rem; border-left:3px solid var(--gold);
+            animation:sIn 0.3s ease;
+        }
+        .stream-item.high { border-left-color:var(--teal); }
+        .stream-item.churn { border-left-color:var(--rose); }
+        @keyframes sIn { from{opacity:0;transform:translateX(-6px);} to{opacity:1;transform:translateX(0);} }
+        .si-icon { width:30px; height:30px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:0.8rem; }
+        .si-body { flex:1; }
+        .si-name { font-size:0.73rem; font-weight:600; }
+        .si-meta { font-size:0.6rem; color:var(--t3); font-family:'JetBrains Mono',monospace; }
+        .si-val { font-size:0.7rem; font-weight:700; font-family:'JetBrains Mono',monospace; }
+
+        /* Coupon optimizer */
+        .coupon-section { background:var(--bg-el); border-radius:10px; padding:0.85rem; }
+        .coupon-header { font-size:0.78rem; font-weight:700; margin-bottom:0.6rem; }
+        .coupon-row { display:flex; justify-content:space-between; align-items:center; padding:0.4rem 0; border-bottom:1px solid rgba(26,45,72,0.3); font-size:0.72rem; }
+        .coupon-row:last-child { border-bottom:none; }
+        .coupon-action { font-size:0.62rem; padding:0.2rem 0.5rem; border-radius:4px; font-weight:600; }
+        .coupon-skip { background:rgba(225,29,72,0.12); color:var(--rose); }
+        .coupon-send { background:rgba(13,148,136,0.12); color:var(--teal); }
+        .coupon-wait { background:rgba(212,160,23,0.12); color:var(--gold); }
+
+        .toast {
+            position:fixed; bottom:1.5rem; right:1.5rem;
+            background:var(--bg-card); border:1px solid var(--brd);
+            border-radius:11px; padding:0.75rem 1.05rem;
+            display:flex; align-items:center; gap:0.5rem;
+            box-shadow:0 12px 40px rgba(0,0,0,0.5);
+            transform:translateY(100px); opacity:0;
+            transition:all 0.4s cubic-bezier(0.4,0,0.2,1); z-index:1000;
+        }
+        .toast.show { transform:translateY(0); opacity:1; }
+
+        .proc-overlay {
+            position:fixed; inset:0; background:rgba(6,10,16,0.97);
+            display:none; flex-direction:column; align-items:center; justify-content:center;
+            z-index:1000;
+        }
+        .proc-overlay.active { display:flex; }
+        .proc-spinner {
+            width:60px; height:60px; border:4px solid var(--brd);
+            border-top-color:var(--gold); border-radius:50%;
+            animation:spin 1s linear infinite; margin-bottom:1.5rem;
+        }
+        @keyframes spin { to{transform:rotate(360deg);} }
+        .proc-text { font-size:1rem; font-weight:700; margin-bottom:0.3rem; }
+        .proc-sub { font-size:0.78rem; color:var(--t3); font-family:'JetBrains Mono',monospace; margin-bottom:1rem; }
+        .proc-bar-w { width:250px; height:4px; background:var(--bg-el); border-radius:3px; overflow:hidden; }
+        .proc-bar { height:100%; background:var(--grad); width:0%; transition:width 0.3s; }
+
+        ::-webkit-scrollbar { width:5px; }
+        ::-webkit-scrollbar-track { background:var(--bg); }
+        ::-webkit-scrollbar-thumb { background:var(--brd); border-radius:3px; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="hdr-c">
+            <div class="logo">
+                <div class="logo-i">💰</div>
+                <div>
+                    <div class="logo-t">LTV-Horizon</div>
+                    <div class="logo-s">Nestlé Zone Europe • Lifetime Value Engine</div>
+                </div>
+            </div>
+            <div class="badges">
+                <span class="badge live">Live Scoring</span>
+                <span class="badge">Survival Analysis</span>
+                <span class="badge">Deep Sequence Model</span>
+                <span class="badge">Snowflake • Azure</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="hero">
+            <h1>💰 Consumer Lifetime Value Prediction</h1>
+            <p>Survival analysis + deep learning on 1st-party event streams — real-time LTV scoring, cohort analysis & coupon ROI optimization</p>
+        </div>
+
+        <div class="grid-top" id="kpiGrid">
+            <div class="kpi-card"><div class="kpi-val" style="color:var(--gold);" id="k0">—</div><div class="kpi-lbl">Avg LTV (12mo)</div><div class="kpi-delta up" id="kd0"></div></div>
+            <div class="kpi-card"><div class="kpi-val" style="color:var(--teal);" id="k1">—</div><div class="kpi-lbl">High-Value Rate</div><div class="kpi-delta up" id="kd1"></div></div>
+            <div class="kpi-card"><div class="kpi-val" style="color:var(--rose);" id="k2">—</div><div class="kpi-lbl">Churn Risk (90d)</div><div class="kpi-delta down" id="kd2"></div></div>
+            <div class="kpi-card"><div class="kpi-val" style="color:var(--blue);" id="k3">—</div><div class="kpi-lbl">Coupon Savings</div><div class="kpi-delta up" id="kd3"></div></div>
+            <div class="kpi-card"><div class="kpi-val" style="color:var(--violet);" id="k4">—</div><div class="kpi-lbl">Model AUC</div><div class="kpi-delta up" id="kd4"></div></div>
+        </div>
+
+        <div class="workspace">
+            <div class="card">
+                <div class="card-h">
+                    <h3 class="card-t">📈 LTV Distribution (Real-Time)</h3>
+                    <span style="font-size:0.65rem;color:var(--t3);font-family:'JetBrains Mono';">per-consumer • €</span>
+                </div>
+                <div class="card-b">
+                    <div class="ltv-chart-wrap"><canvas id="ltvCanvas"></canvas></div>
+                    <div class="controls">
+                        <button class="ctrl-btn" id="startBtn" onclick="toggleScoring()"><span id="sIcon">▶️</span><span id="sText">Start Scoring</span></button>
+                        <button class="ctrl-btn" onclick="resetAll()">🔄 Reset</button>
+                        <button class="ctrl-btn" onclick="injectCohort()">📥 Inject Cohort</button>
+                        <button class="ctrl-btn" onclick="runCouponOpt()">🎟️ Coupon Optimizer</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="cohort-table" id="cohortTable">
+                            <thead><tr><th>Cohort</th><th>Size</th><th>Avg LTV</th><th>Retention</th><th>Tier</th><th>Trend</th></tr></thead>
+                            <tbody id="cohortBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-h"><h3 class="card-t">📉 Survival Curve</h3></div>
+                    <div class="card-b">
+                        <div class="survival-wrap"><canvas id="survivalCanvas"></canvas></div>
+                        <div style="font-size:0.65rem;color:var(--t3);text-align:center;margin-top:0.4rem;">Kaplan-Meier • Months since first purchase</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-h"><h3 class="card-t">⚠️ Churn Hazard Factors</h3></div>
+                    <div class="card-b">
+                        <div class="hazard-bars" id="hazardBars"></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-h"><h3 class="card-t">🎟️ Coupon ROI Optimizer</h3></div>
+                    <div class="card-b">
+                        <div class="coupon-section" id="couponSection">
+                            <div style="color:var(--t3);font-size:0.75rem;text-align:center;padding:0.6rem;">Run scoring to see recommendations</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-h">
+                        <h3 class="card-t">🔄 Scoring Stream</h3>
+                        <span style="font-size:0.63rem;color:var(--t3);" id="streamCount">0 scored</span>
+                    </div>
+                    <div class="card-b">
+                        <div class="stream" id="stream">
+                            <div style="color:var(--t3);font-size:0.75rem;text-align:center;padding:0.8rem;">Start scoring to see stream</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="proc-overlay" id="procOverlay">
+        <div class="proc-spinner"></div>
+        <div class="proc-text">Initializing LTV-Horizon...</div>
+        <div class="proc-sub" id="procStage">Loading survival model weights...</div>
+        <div class="proc-bar-w"><div class="proc-bar" id="procBar"></div></div>
+    </div>
+
+    <div class="toast" id="toast">
+        <span id="tIcon">✅</span>
+        <div><div style="font-size:0.78rem;font-weight:600;" id="tTitle"></div><div style="font-size:0.62rem;color:var(--t3);" id="tMsg"></div></div>
+    </div>
+
+    <script>
+    const NAMES = ['Marie L.','Thomas B.','Sophie M.','Lucas D.','Emma R.','Hugo P.','Léa C.','Nathan F.','Camille V.','Jules A.','Chloé G.','Raphaël W.','Manon T.','Théo K.','Jade N.','Maxime S.'];
+    const CATS = ['☕ Coffee','🐾 Pet Care','🍫 Confectionery','🍼 Infant','🍳 Culinary','💊 Health Sci.'];
+    const COUNTRIES = ['FR','DE','ES','IT','UK','NL','BE','CH'];
+
+    let isScoring = false, scoreInterval = null, ltvData = [], streamEntries = [], totalScored = 0;
+    let ltvCanvas, ltvCtx, survCanvas, survCtx;
+
+    function init() {
+        ltvCanvas = document.getElementById('ltvCanvas');
+        ltvCtx = ltvCanvas.getContext('2d');
+        survCanvas = document.getElementById('survivalCanvas');
+        survCtx = survCanvas.getContext('2d');
+        resizeCanvases();
+        window.addEventListener('resize', resizeCanvases);
+        generateHazardBars();
+        generateCohortTable();
+        drawSurvivalCurve();
+    }
+
+    function resizeCanvases() {
+        ltvCanvas.width = ltvCanvas.parentElement.clientWidth;
+        ltvCanvas.height = ltvCanvas.parentElement.clientHeight;
+        survCanvas.width = survCanvas.parentElement.clientWidth;
+        survCanvas.height = survCanvas.parentElement.clientHeight;
+    }
+
+    function toggleScoring() { isScoring ? stopScoring() : startScoring(); }
+
+    function startScoring() {
+        const ov = document.getElementById('procOverlay');
+        const bar = document.getElementById('procBar');
+        const stg = document.getElementById('procStage');
+        ov.classList.add('active');
+        const stages = ['Loading survival model weights...','Connecting to Snowflake event stream...','Building feature store...','Calibrating hazard functions...','Starting real-time scoring...'];
+        let prog = 0, si = 0;
+        const iv = setInterval(() => {
+            prog += Math.random()*20+8;
+            if(prog>100)prog=100;
+            bar.style.width=prog+'%';
+            const ns = Math.floor((prog/100)*stages.length);
+            if(ns!==si&&ns<stages.length){si=ns;stg.textContent=stages[si];}
+            if(prog>=100){clearInterval(iv);setTimeout(()=>{ov.classList.remove('active');beginScoring();},250);}
+        },80);
+    }
+
+    function beginScoring() {
+        isScoring = true;
+        document.getElementById('sIcon').textContent = '⏸️';
+        document.getElementById('sText').textContent = 'Pause Scoring';
+        document.getElementById('startBtn').classList.add('active');
+        updateKPIs();
+        scoreInterval = setInterval(scoreTick, 200);
+        showToast('🚀','Scoring Active','Real-time LTV pipeline running');
+    }
+
+    function scoreTick() {
+        // Generate new LTV score
+        const ltv = generateLTV();
+        ltvData.push(ltv);
+        if (ltvData.length > 120) ltvData.shift();
+        drawLTVChart();
+        totalScored++;
+
+        if (Math.random() > 0.5) addStreamItem(ltv);
+        if (totalScored % 5 === 0) updateKPIs();
+        if (totalScored % 8 === 0) { generateHazardBars(); generateCohortTable(); }
+    }
+
+    function generateLTV() {
+        // Mixture model: 30% low, 50% mid, 20% high
+        const r = Math.random();
+        if (r < 0.3) return 20 + Math.random() * 80;
+        if (r < 0.8) return 100 + Math.random() * 300;
+        return 400 + Math.random() * 600;
+    }
+
+    function drawLTVChart() {
+        const w = ltvCanvas.width, h = ltvCanvas.height;
+        ltvCtx.clearRect(0,0,w,h);
+        // Grid
+        ltvCtx.strokeStyle = 'rgba(26,45,72,0.3)'; ltvCtx.lineWidth = 0.5;
+        for(let y=0;y<h;y+=50){ltvCtx.beginPath();ltvCtx.moveTo(0,y);ltvCtx.lineTo(w,y);ltvCtx.stroke();}
+        // Y labels
+        ltvCtx.font = '500 10px "JetBrains Mono"'; ltvCtx.fillStyle = '#4b6180';
+        ['€0','€250','€500','€750','€1000'].forEach((l,i)=>{
+            ltvCtx.fillText(l, 5, h - (i/4)*(h-20) - 5);
+        });
+
+        if(ltvData.length < 2) return;
+        const maxV = 1000;
+        const step = (w-60) / Math.max(ltvData.length-1,1);
+
+        // Area fill
+        ltvCtx.beginPath();
+        ltvData.forEach((v,i)=>{
+            const x = 60 + i*step, y = h - (v/maxV)*(h-20) - 10;
+            i===0 ? ltvCtx.moveTo(x,y) : ltvCtx.lineTo(x,y);
+        });
+        ltvCtx.lineTo(60+(ltvData.length-1)*step, h);
+        ltvCtx.lineTo(60, h);
+        ltvCtx.closePath();
+        const gf = ltvCtx.createLinearGradient(0,0,0,h);
+        gf.addColorStop(0,'rgba(212,160,23,0.2)'); gf.addColorStop(1,'rgba(212,160,23,0)');
+        ltvCtx.fillStyle = gf; ltvCtx.fill();
+
+        // Line
+        ltvCtx.beginPath();
+        ltvData.forEach((v,i)=>{
+            const x = 60 + i*step, y = h - (v/maxV)*(h-20) - 10;
+            i===0 ? ltvCtx.moveTo(x,y) : ltvCtx.lineTo(x,y);
+        });
+        const gl = ltvCtx.createLinearGradient(0,0,w,0);
+        gl.addColorStop(0,'#d4a017'); gl.addColorStop(0.5,'#2563eb'); gl.addColorStop(1,'#0d9488');
+        ltvCtx.strokeStyle = gl; ltvCtx.lineWidth = 2; ltvCtx.stroke();
+
+        // Dots for last few
+        ltvData.slice(-5).forEach((v,i)=>{
+            const idx = ltvData.length - 5 + i;
+            const x = 60 + idx*step, y = h - (v/maxV)*(h-20) - 10;
+            const color = v > 400 ? '#0d9488' : v < 100 ? '#e11d48' : '#d4a017';
+            ltvCtx.beginPath(); ltvCtx.arc(x,y,4,0,Math.PI*2);
+            ltvCtx.fillStyle = color; ltvCtx.fill();
+            ltvCtx.beginPath(); ltvCtx.arc(x,y,8,0,Math.PI*2);
+            ltvCtx.fillStyle = color+'30'; ltvCtx.fill();
+        });
+    }
+
+    function drawSurvivalCurve() {
+        const w = survCanvas.width, h = survCanvas.height;
+        survCtx.clearRect(0,0,w,h);
+        // Generate Kaplan-Meier style curve
+        const pts = [];
+        let survival = 1.0;
+        for(let m=0; m<=24; m++){
+            pts.push({m, s:survival});
+            const hazard = 0.02 + m*0.003 + Math.random()*0.01;
+            survival *= (1 - hazard);
+        }
+        // Draw
+        const xScale = (w-40)/24, yScale = (h-30);
+        survCtx.strokeStyle = 'rgba(26,45,72,0.3)'; survCtx.lineWidth=0.5;
+        for(let i=0;i<=24;i+=6){const x=20+i*xScale;survCtx.beginPath();survCtx.moveTo(x,5);survCtx.lineTo(x,h-15);survCtx.stroke();}
+        // Confidence band
+        survCtx.beginPath();
+        pts.forEach((p,i)=>{const x=20+p.m*xScale, y=5+(1-Math.min(p.s+0.05,1))*yScale;i===0?survCtx.moveTo(x,y):survCtx.lineTo(x,y);});
+        pts.slice().reverse().forEach((p,i)=>{const x=20+p.m*xScale, y=5+(1-Math.max(p.s-0.05,0))*yScale;survCtx.lineTo(x,y);});
+        survCtx.closePath();
+        survCtx.fillStyle='rgba(13,148,136,0.1)';survCtx.fill();
+        // Line
+        survCtx.beginPath();
+        pts.forEach((p,i)=>{const x=20+p.m*xScale,y=5+(1-p.s)*yScale;i===0?survCtx.moveTo(x,y):survCtx.lineTo(x,y);});
+        survCtx.strokeStyle='#0d9488';survCtx.lineWidth=2;survCtx.stroke();
+        // Labels
+        survCtx.font='500 9px "JetBrains Mono"';survCtx.fillStyle='#4b6180';
+        survCtx.fillText('100%',0,12);survCtx.fillText('0%',0,h-5);
+        survCtx.fillText('0mo',20,h-2);survCtx.fillText('24mo',w-28,h-2);
+    }
+
+    function generateHazardBars() {
+        const factors = [
+            {n:'Days since purchase',c:'#e11d48'},{n:'Purchase frequency',c:'#d4a017'},
+            {n:'Category breadth',c:'#2563eb'},{n:'Channel engagement',c:'#0d9488'},
+            {n:'Promo sensitivity',c:'#7c3aed'},{n:'Recency × Frequency',c:'#65a30d'},
+        ];
+        document.getElementById('hazardBars').innerHTML = factors.map(f=>{
+            const v = Math.floor(20+Math.random()*80);
+            return `<div class="hz-row"><div class="hz-label">${f.n}</div><div class="hz-track"><div class="hz-fill" style="width:${v}%;background:${f.c};"></div></div><div class="hz-val">${v}%</div></div>`;
+        }).join('');
+    }
+
+    function generateCohortTable() {
+        const cohorts = ['2025 Q1','2025 Q2','2025 Q3','2025 Q4','2026 Q1'];
+        document.getElementById('cohortBody').innerHTML = cohorts.map(c=>{
+            const size = Math.floor(20+Math.random()*200)+'K';
+            const ltv = Math.floor(80+Math.random()*400);
+            const ret = Math.floor(40+Math.random()*50);
+            const tier = ltv>350?'high':ltv>150?'mid':'low';
+            const tClass = tier==='high'?'ltv-high':tier==='mid'?'ltv-mid':'ltv-low';
+            const trend = Math.random()>0.4;
+            return `<tr><td>${c}</td><td>${size}</td><td>€${ltv}</td><td>${ret}%</td><td><span class="ltv-pill ${tClass}">${tier.toUpperCase()}</span></td><td style="color:${trend?'var(--teal)':'var(--rose)'}">${trend?'↑':'↓'} ${(Math.random()*15).toFixed(1)}%</td></tr>`;
+        }).join('');
+    }
+
+    function addStreamItem(ltv) {
+        const el = document.getElementById('stream');
+        const name = NAMES[Math.floor(Math.random()*NAMES.length)];
+        const cat = CATS[Math.floor(Math.random()*CATS.length)];
+        const country = COUNTRIES[Math.floor(Math.random()*COUNTRIES.length)];
+        const tier = ltv>400?'high':ltv<100?'churn':'';
+        const item = document.createElement('div');
+        item.className = `stream-item ${tier}`;
+        item.innerHTML = `
+            <div class="si-icon" style="background:${ltv>400?'rgba(13,148,136,0.15)':ltv<100?'rgba(225,29,72,0.15)':'rgba(212,160,23,0.15)'}">${ltv>400?'⭐':ltv<100?'⚠️':'👤'}</div>
+            <div class="si-body">
+                <div class="si-name">${name} • ${country}</div>
+                <div class="si-meta">${cat} • ${new Date().toLocaleTimeString()}</div>
+            </div>
+            <div class="si-val" style="color:${ltv>400?'var(--teal)':ltv<100?'var(--rose)':'var(--gold)'}">€${Math.floor(ltv)}</div>
+        `;
+        if(el.firstChild && !el.firstChild.className) el.innerHTML='';
+        el.insertBefore(item, el.firstChild);
+        streamEntries.unshift(item);
+        if(streamEntries.length>20) streamEntries.pop()?.remove();
+        document.getElementById('streamCount').textContent = `${totalScored} scored`;
+    }
+
+    function updateKPIs() {
+        const avgLtv = ltvData.length>0 ? ltvData.reduce((a,b)=>a+b,0)/ltvData.length : 0;
+        const highRate = ltvData.length>0 ? (ltvData.filter(v=>v>400).length/ltvData.length*100) : 0;
+        const churnRate = ltvData.length>0 ? (ltvData.filter(v=>v<100).length/ltvData.length*100) : 0;
+        document.getElementById('k0').textContent = '€'+Math.floor(avgLtv);
+        document.getElementById('k1').textContent = highRate.toFixed(1)+'%';
+        document.getElementById('k2').textContent = churnRate.toFixed(1)+'%';
+        document.getElementById('k3').textContent = '€'+(Math.floor(totalScored*2.3))+'K';
+        document.getElementById('k4').textContent = (0.88+Math.random()*0.07).toFixed(3);
+        document.getElementById('kd0').textContent = '↑ '+(Math.random()*8).toFixed(1)+'%';
+        document.getElementById('kd1').textContent = '↑ '+(Math.random()*5).toFixed(1)+'%';
+        document.getElementById('kd2').textContent = '↓ '+(Math.random()*3).toFixed(1)+'%';
+        document.getElementById('kd3').textContent = '↑ '+(Math.random()*12).toFixed(1)+'%';
+        document.getElementById('kd4').textContent = '↑ '+(Math.random()*2).toFixed(3);
+    }
+
+    function stopScoring() {
+        isScoring = false;
+        if(scoreInterval) clearInterval(scoreInterval);
+        document.getElementById('sIcon').textContent='▶️';
+        document.getElementById('sText').textContent='Resume Scoring';
+        document.getElementById('startBtn').classList.remove('active');
+        showToast('⏸️','Scoring Paused',`${totalScored} consumers scored`);
+    }
+
+    function injectCohort() {
+        for(let i=0;i<20;i++) ltvData.push(generateLTV());
+        drawLTVChart();
+        showToast('📥','Cohort Injected','+20 consumers scored');
+    }
+
+    function runCouponOpt() {
+        const consumers = [
+            {n:'Marie L. (FR)',ltv:420,action:'skip',reason:'Already high-value'},
+            {n:'Thomas B. (DE)',ltv:85,action:'send',reason:'Win-back potential'},
+            {n:'Sophie M. (ES)',ltv:230,action:'wait',reason:'Monitor next 30d'},
+            {n:'Lucas D. (IT)',ltv:60,action:'send',reason:'High churn risk'},
+            {n:'Emma R. (UK)',ltv:510,action:'skip',reason:'Organic loyalty'},
+        ];
+        document.getElementById('couponSection').innerHTML = `
+            <div class="coupon-header">🎟️ Smart Coupon Allocation</div>
+            ${consumers.map(c=>`
+                <div class="coupon-row">
+                    <div><div style="font-weight:600;">${c.n}</div><div style="font-size:0.6rem;color:var(--t3);">LTV: €${c.ltv} • ${c.reason}</div></div>
+                    <span class="coupon-action coupon-${c.action}">${c.action==='skip'?'❌ Skip':c.action==='send'?'✅ Send':'⏳ Wait'}</span>
+                </div>
+            `).join('')}
+            <div style="margin-top:0.6rem;padding-top:0.5rem;border-top:1px solid var(--brd);font-size:0.68rem;color:var(--t2);text-align:center;">
+                💡 Est. savings: <strong style="color:var(--teal);">€12.4K/month</strong> by skipping high-LTV consumers
+            </div>
+        `;
+        showToast('🎟️','Coupon Optimizer','Recommendations generated');
+    }
+
+    function resetAll() {
+        stopScoring();
+        ltvData=[]; streamEntries=[]; totalScored=0;
+        ['k0','k1','k2','k3','k4'].forEach(id=>document.getElementById(id).textContent='—');
+        ['kd0','kd1','kd2','kd3','kd4'].forEach(id=>document.getElementById(id).textContent='');
+        document.getElementById('stream').innerHTML='<div style="color:var(--t3);font-size:0.75rem;text-align:center;padding:0.8rem;">Start scoring to see stream</div>';
+        document.getElementById('streamCount').textContent='0 scored';
+        document.getElementById('couponSection').innerHTML='<div style="color:var(--t3);font-size:0.75rem;text-align:center;padding:0.6rem;">Run scoring to see recommendations</div>';
+        ltvCtx.clearRect(0,0,ltvCanvas.width,ltvCanvas.height);
+        generateCohortTable(); generateHazardBars(); drawSurvivalCurve();
+        showToast('🔄','Reset Complete','All scoring data cleared');
+    }
+
+    function showToast(icon,title,msg) {
+        document.getElementById('tIcon').textContent=icon;
+        document.getElementById('tTitle').textContent=title;
+        document.getElementById('tMsg').textContent=msg;
+        const t=document.getElementById('toast');
+        t.classList.add('show');
+        setTimeout(()=>t.classList.remove('show'),3000);
+    }
+
+    init();
+    </script>
+</body>
+</html>
